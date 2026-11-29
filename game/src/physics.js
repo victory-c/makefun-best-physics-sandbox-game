@@ -21,6 +21,7 @@ export class Body {
   this.im=this.static?0:1/this.mass;this.ii=this.static?0:1/(this.radius?this.mass*this.radius**2/2:this.mass*(w*w+h*h)/12);
   this.baseIm=1/this.mass;this.baseIi=this.radius?2/(this.mass*this.radius**2):12/(this.mass*(w*w+h*h));
   this.layer=options.layer||0;this.thrust=options.thrust||0;this.tag=options.tag||'';
+  this.firing=true;
   this.health=1;this.trail=[];
  }
  pin(){this.static=!this.static;this.im=this.static?0:this.baseIm;this.ii=this.static?0:this.baseIi;this.v=vec();this.w=0;}
@@ -51,7 +52,7 @@ export class World {
  step(dt){
   this.time+=dt;
   for(const b of this.bodies){if(!b.im)continue;b.v.y+=480*this.gravity*dt;b.v.x*=.9995;b.v.y*=.9995;b.w*=.999;
-   if(b.thrust){const force=rotate(vec(0,-b.thrust),b.angle);impulse(b,mul(force,dt),vec());}
+   if(b.thrust&&b.firing){const force=rotate(vec(0,-b.thrust),b.angle);impulse(b,mul(force,dt),vec());}
    b.v.x=clamp(b.v.x,-1800,1800);b.v.y=clamp(b.v.y,-1800,1800);b.w=clamp(b.w,-24,24);
   }
   for(const j of this.joints)j.peak=0;
@@ -59,11 +60,14 @@ export class World {
    for(const j of this.joints)if(!j.broken)this.solveJoint(j,dt);
    if(this.mouse)this.solveMouse(dt);
   }
-  for(const b of this.bodies){if(!b.im)continue;b.p.x+=b.v.x*dt;b.p.y+=b.v.y*dt;b.angle+=b.w*dt;}
+  for(const b of this.bodies){if(!b.im)continue;b.p.x+=b.v.x*dt;b.p.y+=b.v.y*dt;b.angle+=b.w*dt;
+   if(Math.floor(this.time*20)!==Math.floor((this.time-dt)*20)){b.trail.push({...b.p});if(b.trail.length>20)b.trail.shift();}
+  }
   const contacts=[];
   for(let i=0;i<this.bodies.length;i++)for(let k=i+1;k<this.bodies.length;k++){
    const a=this.bodies[i],b=this.bodies[k];if((!a.im&&!b.im)||(a.layer&&a.layer===b.layer))continue;
    // A truss is beside the road, not across it: only its deck contacts the crawler.
+   if((a.kind==='brace'&&a.layer===4)||(b.kind==='brace'&&b.layer===4))continue;
    if((a.layer===1&&b.layer===2&&a.kind!=='deck')||(b.layer===1&&a.layer===2&&b.kind!=='deck'))continue;
    const boundA=a.radius||Math.hypot(a.width,a.height)/2,boundB=b.radius||Math.hypot(b.width,b.height)/2;
    if(Math.abs(a.p.x-b.p.x)>boundA+boundB||Math.abs(a.p.y-b.p.y)>boundA+boundB)continue;

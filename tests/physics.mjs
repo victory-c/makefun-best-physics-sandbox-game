@@ -8,6 +8,8 @@ const finite=w=>w.bodies.every(b=>[b.p.x,b.p.y,b.v.x,b.v.y,b.angle,b.w].every(Nu
 const output=[];
 for(const scene of ['bridge','tower','rocket']){
  const w=makeExperiment(scene);run(w,120*12);assert(finite(w),scene+' stays finite');
+ if(scene==='bridge'||scene==='rocket')assert(w.won,scene+' stock build meets its objective');
+ if(scene==='tower'){assert.equal(w.fractures,0,'tower does not break without player input');assert(Math.abs(w.core.p.x-665)<8&&Math.abs(w.core.p.y-83)<8,'tower stands until disturbed');}
  output.push({scene,time:w.time,core:w.core.p,fractures:w.fractures,won:w.won,goal:w.goal,parts:w.bodies.length,maxJointError:Math.max(...w.joints.filter(j=>!j.broken&&!j.rope).map(j=>length(sub(worldPoint(j.a,j.la),worldPoint(j.b,j.lb)))))});
  const roundTrip=restore(snapshot(w));assert.deepEqual(snapshot(roundTrip),snapshot(w),'blueprint round trip');
 }

@@ -36,6 +36,8 @@ class TidalWorks{
    if(e.code==='Space'){e.preventDefault();this.toggle();}
    if(e.key.toLowerCase()==='r')this.setScene(this.world.scene);
    if(e.key.toLowerCase()==='z')this.undo();
+   if(e.key.toLowerCase()==='f'&&!e.repeat){const engines=this.world.bodies.filter(b=>b.thrust);if(engines.length){this.remember();const active=!engines.some(b=>b.firing);for(const b of engines)b.firing=active;this.toast(active?'Engines ignited. F to cut thrust.':'Engines off. F to reignite.');}}
+   if(['q','e'].includes(e.key.toLowerCase())&&!e.repeat&&!this.running&&this.input.hover&&!this.input.hover.static){this.remember();this.input.hover.angle+=(e.key.toLowerCase()==='q'?-1:1)*Math.PI/12;this.toast('Part rotated 15°.');}
    const keys=['grab','beam','rope','box','ball','rocket','blast','cut'];if(+e.key>=1&&+e.key<=8)this.input.setTool(keys[+e.key-1]);
    if(e.key==='Escape')this.input.cancel();
   });
@@ -54,6 +56,7 @@ class TidalWorks{
   if(this.running){this.accumulator+=elapsed*(this.slow?.25:1);let steps=0;while(this.accumulator>=1/120&&steps<8){this.advance(1);this.accumulator-=1/120;steps++;}}
   this.uiTime+=elapsed;if(this.uiTime>.1){this.updateUI();this.uiTime=0;}
   this.world.running=this.running;
+  this.renderer.shake=this.shake;this.shake*=Math.exp(-elapsed*14);
   this.renderer.draw(this.world,this.input);
   requestAnimationFrame(this.frame);
  }

@@ -1,0 +1,31 @@
+// Reproducible real-browser smoke tests and unedited screenshots.
+import { mkdirSync,writeFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const { chromium }=await import(process.env.TMPDIR+'/physics-browser/node_modules/playwright/index.mjs');
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1});
+const errors=[],external=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:8080'))external.push(r.url());});
+await page.goto('http://127.0.0.1:8080');await page.waitForFunction(()=>window.tidal);
+mkdirSync('screenshots',{recursive:true});
+const layout=await page.evaluate(()=>{const box=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,bottom:b.bottom};};return {aside:box('aside'),reset:box('#reset'),toolbar:box('#toolbar'),canvas:box('canvas'),scale:tidal.renderer.baseScale};});
+console.log('layout',JSON.stringify(layout));
+await page.keyboard.press('Space');await page.waitForTimeout(200);assert(await page.evaluate(()=>tidal.running));await page.keyboard.press('Space');
+await page.evaluate(()=>{tidal.setScene('bridge');tidal.advance(660);tidal.running=true;tidal.updateUI();});
+await page.waitForTimeout(100);await page.screenshot({path:'screenshots/01-load-bearing.jpg',type:'jpeg',quality:86});await page.evaluate(()=>{tidal.running=false;});
+await page.click('[data-scene="tower"]');await page.evaluate(()=>{tidal.world.blast({x:575,y:470},1000);tidal.world.blast({x:755,y:470},1000);tidal.advance(95);tidal.world.blast({x:665,y:370},600);tidal.advance(10);tidal.running=true;tidal.updateUI();});
+await page.screenshot({path:'screenshots/02-controlled-chaos.jpg',type:'jpeg',quality:86});await page.evaluate(()=>{tidal.running=false;});
+await page.click('[data-scene="rocket"]');await page.evaluate(()=>{tidal.advance(140);tidal.running=true;});await page.waitForTimeout(60);await page.screenshot({path:'screenshots/03-flight-test.jpg',type:'jpeg',quality:86});await page.evaluate(()=>{tidal.running=false;});
+await page.click('[data-scene="bridge"]');
+// Use the actual toolbar and mouse for part placement and edit history.
+const count=await page.evaluate(()=>tidal.world.bodies.length);await page.click('[data-tool="box"]');
+const point=await page.evaluate(()=>tidal.renderer.toScreen({x:470,y:110}));await page.mouse.click(point.x,point.y+76);
+assert.equal(await page.evaluate(()=>tidal.world.bodies.length),count+1,'crate placement');await page.click('#undo');assert.equal(await page.evaluate(()=>tidal.world.bodies.length),count,'undo');
+await page.click('#save');await page.click('[data-scene="rocket"]');await page.click('#load');assert.equal(await page.evaluate(()=>tidal.world.scene),'bridge','blueprint load');
+await page.click('#help');assert(await page.locator('#help-dialog').evaluate(e=>e.open));await page.click('#close-help');
+await page.click('[data-tool="rope"]');const points=await page.evaluate(()=>[{x:210,y:264},{x:530,y:350}].map(p=>tidal.renderer.toScreen(p)));
+await page.mouse.move(points[0].x,points[0].y+76);await page.mouse.down();await page.mouse.move(points[1].x,points[1].y+76,{steps:12});await page.mouse.up();
+assert(await page.evaluate(()=>tidal.world.joints.some(j=>j.rope)),'cable mouse construction');
+await page.evaluate(()=>{tidal.advance(100);tidal.updateUI();});await page.waitForTimeout(2500);await page.screenshot({path:'screenshots/04-the-workbench.jpg',type:'jpeg',quality:86});
+assert.deepEqual(errors,[],'no browser exceptions');assert.deepEqual(external,[],'no external requests');
+writeFileSync(process.env.TMPDIR+'/physics-browser-results.json',JSON.stringify({layout,errors,external,tests:['keyboard play/pause','crate placement','undo','save/load','help','cable construction','four real screenshots']},null,2));
+console.log('Browser assertions passed:',errors.length,'exceptions;',external.length,'external requests.');await browser.close();

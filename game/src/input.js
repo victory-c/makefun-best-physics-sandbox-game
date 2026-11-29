@@ -51,7 +51,7 @@ export class Input{
  up(e){
   const w=this.app.world;
   if(this.start){const end=this.snap(this.r.toWorld(this.screen(e))),start=this.start;const len=length(sub(end.p,start.p));
-   if(len>=15&&len<850&&start.body!==end.body||len>=15&&!start.body&&!end.body){
+   if(len>=15&&len<850&&(!start.body||!end.body||start.body!==end.body)){
     if(w.bodies.length>156){this.app.toast('Not enough room for a new connection.');this.cancel();return;}
     this.app.remember();
     const ensure=s=>{if(s.body)return s.body;return w.circle(s.p.x,s.p.y,4,{kind:'hub',mass:.15,layer:1});};

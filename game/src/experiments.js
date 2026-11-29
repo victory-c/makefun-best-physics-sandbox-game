@@ -19,24 +19,28 @@ export function makeExperiment(name){
   for(let i=1;i<8;i++)join(bottom[i],top[i],{kind:'brace'});
   const truck=w.box(110,307,100,25,{kind:'crawler',mass:4,layer:2});w.vehicle=truck;
   for(const x of [77,143]){const wheel=w.circle(x,330,19,{kind:'wheel',mass:1,layer:2});wheel.motor=true;w.joint(truck,wheel,wheel.p,wheel.p,{strength:40000});}
-  w.core=w.box(117,275,31,31,{kind:'core',mass:1.8,layer:2});w.joint(truck,w.core,vec(117,290),vec(117,290),{strength:8500});
+  w.core=w.box(117,275,31,31,{kind:'core',mass:1.8,layer:2});
+  for(const x of [105,129])w.joint(truck,w.core,vec(x,290),vec(x,290),{strength:8500});
   w.drive=true;w.goalX=935;
  }else if(name==='tower'){
   w.box(550,560,1500,100,{static:true,kind:'terrain'});
   const floors=[];
   for(let level=0;level<6;level++){
    const y=480-level*64;
-   const left=w.box(575,y,15,53,{kind:'wood',mass:1.1});
-   const right=w.box(755,y,15,53,{kind:'wood',mass:1.1});
+   const left=w.box(575,y,15,53,{kind:'wood',mass:1.1,static:level===0});
+   const right=w.box(755,y,15,53,{kind:'wood',mass:1.1,static:level===0});
    const deck=w.box(665,y-32,208,13,{kind:'deck',mass:2});
    if(level===0){left.tag='footing';right.tag='footing';}
    w.joint(left,deck,vec(575,y-26),vec(575,y-26),{strength:9000});w.joint(right,deck,vec(755,y-26),vec(755,y-26),{strength:9000});
-   if(floors.length){const below=floors.at(-1);w.joint(left,below,vec(575,y+27),vec(575,y+27),{strength:8000});w.joint(right,below,vec(755,y+27),vec(755,y+27),{strength:8000});}
+   if(floors.length){const below=floors.at(-1);w.joint(left,below,vec(575,y+27),vec(575,y+27),{strength:14000});w.joint(right,below,vec(755,y+27),vec(755,y+27),{strength:14000});
+    const a=vec(575,y-27),b=vec(755,y+27),brace=w.girder(a,b,{kind:'brace',mass:.7,layer:4});
+    w.joint(deck,brace,a,a,{strength:11000});w.joint(brace,below,b,b,{strength:11000});
+   }
    floors.push(deck);
    if(level<4)w.box(640+(level%2)*38,y-56,31,31,{kind:'crate',mass:1.2});
   }
   w.core=w.box(665,83,34,34,{kind:'core',mass:2});
-  w.joint(floors.at(-1),w.core,vec(665,101),vec(665,101),{strength:3500});
+  for(const x of [653,677])w.joint(floors.at(-1),w.core,vec(x,101),vec(x,101),{strength:6000});
   w.circle(260,482,27,{kind:'weight',mass:8});w.circle(325,489,20,{kind:'weight',mass:5});
   w.goalX=410;
  }else{
@@ -44,10 +48,10 @@ export function makeExperiment(name){
   w.box(415,500,200,40,{static:true,kind:'pad'});
   const platform=w.box(415,450,146,17,{kind:'deck',mass:2.5,layer:3});
   const payload=w.box(415,403,46,70,{kind:'core',mass:2,layer:3});w.core=payload;
-  w.joint(platform,payload,vec(415,440),vec(415,440),{strength:18000});
+  for(const x of [400,430])w.joint(platform,payload,vec(x,440),vec(x,440),{strength:18000});
   for(const x of [366,464]){
    const engine=w.box(x,464,25,46,{kind:'thruster',mass:1.1,thrust:2700,layer:3});
-   w.joint(platform,engine,vec(x,449),vec(x,449),{strength:18000});
+   for(const dx of [-8,8])w.joint(platform,engine,vec(x+dx,449),vec(x+dx,449),{strength:18000});
   }
   const gantry=w.box(240,360,18,320,{static:true,kind:'gantry'});w.anchors.push(gantry);
   w.box(295,200,125,12,{static:true,kind:'gantry'});
